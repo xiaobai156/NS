@@ -133,7 +133,9 @@ public sealed class PremiumRuleHardeningTests
     }
 
     private static OcrRule DragonKingEastSouthRule() =>
-        new("龙王庙", "方位", "龙王东南", RequiredKeyword: "东南西北", StrictIssueBlock: true);
+        RuleCatalog.Load(Path.Combine(
+            ResultFilePaths.ConfigurationDirectory(AppContext.BaseDirectory), "新澳六合彩资料.json"))
+            .Single(item => item.Id == "龙王东南");
 
     [Theory]
     [InlineData("东肖 南肖 北肖", "兔虎龙马蛇羊鼠猪牛")]
@@ -145,7 +147,7 @@ public sealed class PremiumRuleHardeningTests
         string[] lines =
         [
             "新澳327期开奖",
-            "龙王庙【东南西北】付费版",
+            "龙王庙【东西南北】付费版",
             "东：兔虎龙/西：鸡猴狗/南：马蛇羊/北肖：鼠猪牛",
             "328期",
             $"重砸：{directions}",
@@ -168,7 +170,7 @@ public sealed class PremiumRuleHardeningTests
         OcrRule rule = DragonKingEastSouthRule();
         string[] Card(string directions) =>
         [
-            "龙王庙【东南西北】付费版",
+            "龙王庙【东西南北】付费版",
             "328期",
             $"重砸：{directions}",
             "开??"
@@ -185,7 +187,7 @@ public sealed class PremiumRuleHardeningTests
         Assert.Equal(RuleExtractionStatus.Conflict,
             RuleEngine.ExtractFinalResult(
                 [
-                    "龙王庙【东南西北】付费版",
+                    "龙王庙【东西南北】付费版",
                     "328期重砸：东肖 南肖 北肖 开??",
                     "328期重砸：西肖 南肖 北肖 开??"
                 ],
@@ -194,20 +196,49 @@ public sealed class PremiumRuleHardeningTests
     }
 
     [Fact]
+    public void DragonKingEastSouthMatchesTheActualPrintedTitleOrder()
+    {
+        OcrRule rule = DragonKingEastSouthRule();
+        const string path = @"C:\图片\12.1-新澳六合彩资料\全部图片\龙王东南.jpg";
+        string[] lines =
+        [
+            "新澳 14 28 41 20 45 29 刷 24",
+            "334期开 蛇兔虎猪狗虎新羊",
+            "龙王庙【东西南北】付费版",
+            "东:兔虎龙/西:鸡猴狗/南:马蛇羊/北肖:鼠猪牛",
+            "335期",
+            "重砸:东肖 西肖 北肖",
+            "开??",
+            "334期",
+            "重砸:东肖 南肖 北肖",
+            "羊24中"
+        ];
+
+        Assert.Equal(
+            ["龙王东南"],
+            RuleEngine.FindMatches(path, lines, [rule], [rule], issue: 335)
+                .Select(match => match.Id));
+        Assert.Equal("兔虎龙鸡猴狗鼠猪牛", RuleEngine.ExtractFinalValue(lines, 335, rule));
+    }
+
+    [Fact]
     public void DragonKingEastSouthRuleIsIsolatedToItsFullPrintedIdentity()
     {
         OcrRule rule = DragonKingEastSouthRule();
         OcrRule[] rules = [rule];
-        const string path = @"C:\图片\11.24-嫣然六合彩大全\全部图片\龙王东南.jpg";
+        const string path = @"C:\图片\11.24-新澳六合彩资料\全部图片\龙王东南.jpg";
 
         Assert.Equal(
             ["龙王东南"],
             RuleEngine.FindMatches(
                 path,
-                ["龙王庙【东南西北】付费版", "328期", "重砸：东肖 南肖 北肖"],
+                ["龙王庙【东西南北】付费版", "328期", "重砸：东肖 南肖 北肖"],
                 rules,
                 rules,
                 issue: 328).Select(match => match.Id));
+        Assert.Null(RuleEngine.ExtractFinalValue(["龙王庙【东西南北】", "328期", "开：东肖南肖北肖", "327期重砸：东肖西肖北肖"], 328, rule));
+        Assert.Null(RuleEngine.ExtractFinalValue(["大三巴【东西南北】", "328期重砸：东肖南肖北肖"], 328, rule));
+        Assert.Empty(RuleEngine.FindMatches(path, ["龙王庙杀两肖", "大三巴【东西南北】"], rules, rules, issue: 328));
         Assert.Empty(RuleEngine.FindMatches(
             path,
             ["其他卡【东西南北】", "328期", "东肖 南肖 北肖"],

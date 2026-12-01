@@ -113,6 +113,7 @@
     { "keyword": "九肖来钱", "type": "九肖", "label": "白小姐来钱", "allow_opening_row": true },
     { "keyword": "慈善网『四季生肖』付费版", "type": "四季", "label": "慈善四季" },
     { "keyword": "神算子", "type": "号码:4", "label": "神算子四码", "required_keyword": "无错45码", "extractor": "missing_numbers_from_49" },
-    { "keyword": "太极九肖", "type": "九肖", "label": "太极九肖", "extractor": "taiji_nine_zodiacs" }
+    { "keyword": "太极九肖", "type": "九肖", "label": "太极九肖", "extractor": "taiji_nine_zodiacs" },
+    { "keyword": "龙王庙", "type": "方位", "label": "龙王东南", "required_keyword": "东西南北" }
   ]
 }

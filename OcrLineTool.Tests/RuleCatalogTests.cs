@@ -293,7 +293,7 @@ public sealed class RuleCatalogTests
         IReadOnlyList<OcrRule> rules = RuleCatalog.Load(
             Path.Combine(ResultFilePaths.ConfigurationDirectory(AppContext.BaseDirectory), "新澳六合彩资料.json"));
 
-        Assert.Equal(111, rules.Count);
+        Assert.Equal(112, rules.Count);
         Assert.Equal(rules.Count, rules.Select(rule => rule.Id).Distinct(StringComparer.Ordinal).Count());
         // v1.5.189 新增、现已撤回的 15 条资料：Id 一旦回流就报错。
         string[] removed =
@@ -413,7 +413,7 @@ public sealed class RuleCatalogTests
             "曾道人小杀肖", "心水杀肖肖肖", "聚彩堂一肖", "聚彩堂一尾", "姨妈肖杀", "姨妈尾杀",
             "彩虹半波", "超级赢家半波波", "黄大仙半波", "王不王一头", "神算子避头", "财神一头",
             "近期开奖员", "毛老二", "通天九九肖", "大赢家九肖", "亮剑九肖",
-            "白小姐四季", "白小姐来钱", "慈善四季", "神算子四码", "太极九肖"
+            "白小姐四季", "白小姐来钱", "慈善四季", "神算子四码", "太极九肖", "龙王东南"
         ], rules.Select(rule => rule.Id));
     }
 
@@ -788,7 +788,7 @@ public sealed class RuleCatalogTests
     [Theory]
     [InlineData("黑色六合彩", 11)]
     [InlineData("嫣然电报", 7)]
-    [InlineData("嫣然六合彩大全", 5)]
+    [InlineData("嫣然六合彩大全", 4)]
     public void LoadsTheTwoNewTemplateGroupsWithMatchingTemplates(string group, int expectedCount)
     {
         string configuration = ResultFilePaths.ConfigurationDirectory(AppContext.BaseDirectory);
@@ -816,12 +816,13 @@ public sealed class RuleCatalogTests
     {
         string configuration = ResultFilePaths.ConfigurationDirectory(AppContext.BaseDirectory);
         IReadOnlyList<OcrRule> rules = RuleCatalog.Load(
-            Path.Combine(configuration, "嫣然六合彩大全.json"));
+            Path.Combine(configuration, "新澳六合彩资料.json"));
+        Assert.DoesNotContain(RuleCatalog.Load(Path.Combine(configuration, "嫣然六合彩大全.json")), item => item.Id == "龙王东南");
         OcrRule rule = Assert.Single(rules, item => item.Id == "龙王东南");
 
         Assert.Equal("龙王庙", rule.Keyword);
         Assert.Equal("方位", rule.Type);
-        Assert.Equal("东南西北", rule.RequiredKeyword);
+        Assert.Equal("东西南北", rule.RequiredKeyword);
         Assert.Equal("九肖", GroupResultFormatter.CategoryFor(rule.Type));
         Assert.True(RuleEngine.IsFormattedOutputValueValid(rule, "兔虎龙马蛇羊鼠猪牛"));
     }

@@ -471,8 +471,8 @@ public sealed class VisualTemplateMatcherTests
             VisualTemplateMatcher.ConfigPath(AppContext.BaseDirectory));
 
         Assert.Equal("新澳六合彩资料", catalog.Folder);
-        Assert.Equal(108, catalog.Templates.Count);
-        Assert.Equal(111, catalog.Templates.SelectMany(item => item.RuleIds).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(109, catalog.Templates.Count);
+        Assert.Equal(112, catalog.Templates.SelectMany(item => item.RuleIds).Distinct(StringComparer.Ordinal).Count());
         Assert.All(catalog.Templates, template => Assert.NotNull(template.Backup));
         Assert.Contains(catalog.Templates, item =>
             item.Id == "藏宝杀一肖" && item.RuleIds.SequenceEqual(["藏宝杀一肖"], StringComparer.Ordinal));

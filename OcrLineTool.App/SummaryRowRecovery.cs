@@ -81,7 +81,7 @@ internal static class SummaryRowRecovery
         rule.Id == "黑客杀尾" && rule.Type == "缺尾" && rule.Extractor == "heike_nine_tails";
 
     internal static bool RecoversBeforeCloud(OcrRule rule) => rule.RequireRowStructure
-        || SupportsHeikeTailRecovery(rule) || RuiErTeamRecovery.Supports(rule);
+        || SupportsHeikeTailRecovery(rule) || RuiErTeamRecovery.Supports(rule) || TaijiNineZodiacsRecovery.Supports(rule);
 
     internal static async Task<IReadOnlyDictionary<SummaryRowRecoveryRequest, SummaryRowRecoveryResult>> TryRecoverBatchAsync(
         PaddleLocalOcrClient client,

@@ -1,4 +1,8 @@
-﻿namespace OcrLineTool.Tests;
+using System.Diagnostics;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace OcrLineTool.Tests;
 
 /// <summary>
 /// 新澳六合彩资料「太极九肖」：九个生肖各占一个圆盘，OCR 拆成九个独立框。
@@ -90,7 +94,7 @@ public sealed class TaijiNineZodiacsTests
         {
             OcrEvidenceIdentity identity = OcrEvidenceIdentity.Capture(sourcePath, sourcePath, "candidate");
             OcrEvidence sourceEvidence = OcrEvidence.FromLines(sourcePath,
-                ["第331期", "第332期", "开奖栏"], "source");
+                ["第332期", "上期开奖结果"], "source");
             string[] zodiacs = ["鸡", "猪", "马", "鼠", "猴", "兔", "蛇", "狗", "牛"];
             var discEvidence = new List<OcrEvidence>();
             for (int index = 0; index < zodiacs.Length; index++)
@@ -108,6 +112,10 @@ public sealed class TaijiNineZodiacsTests
             OcrEvidence? combined = TaijiNineZodiacsRecovery.CombineWithSourceIssueEvidence(
                 sourceEvidence, discEvidence, identity, 332);
 
+            Assert.Null(TaijiNineZodiacsRecovery.CombineWithSourceIssueEvidence(
+                OcrEvidence.FromLines(sourcePath, ["第331期", "第332期"]), discEvidence, identity, 332));
+            Assert.Null(TaijiNineZodiacsRecovery.CombineWithSourceIssueEvidence(
+                OcrEvidence.FromLines(sourcePath, ["第331期", "第332期开奖结果"]), discEvidence, identity, 332));
             Assert.NotNull(combined);
             RuleExtractionResult result = RuleEngine.ExtractFinalResult(combined!, 332, Rule);
             Assert.Equal(RuleExtractionStatus.Success, result.Status);
@@ -156,6 +164,189 @@ public sealed class TaijiNineZodiacsTests
             File.Delete(sourcePath);
             foreach (string cropPath in cropPaths)
                 File.Delete(cropPath);
+        }
+    }
+
+    [Fact]
+    public async Task RecoveryReadsDiscCropsForAFolderlessRuleInTheSharedImageRoot()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "taiji-recovery-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            string sourcePath = CreateCard(folder, "12.1-新澳六合彩资料");
+            OcrEvidenceIdentity identity = OcrEvidenceIdentity.Capture(sourcePath, sourcePath, "candidate");
+            OcrEvidence sourceEvidence = OcrEvidence.FromLines(sourcePath, ["第335期"], "source");
+            var runner = new DiscOcrRunner(["兔", "鼠", "龙", "猪", "牛", "狗", "猴", "马", "羊"]);
+            var client = new PaddleLocalOcrClient(runner, Path.Combine(folder, "cache.json"));
+
+            IReadOnlyList<(OcrRule Rule, OcrEvidence Evidence)> output =
+                await TaijiNineZodiacsRecovery.ReadAsync(
+                    client,
+                    [(sourcePath, Rule, identity, sourceEvidence)],
+                    335,
+                    Path.Combine(folder, "crops"),
+                    CancellationToken.None);
+
+            (OcrRule returnedRule, OcrEvidence evidence) = Assert.Single(output);
+            Assert.Equal("太极九肖", returnedRule.Id);
+            RuleExtractionResult result = RuleEngine.ExtractFinalResult(evidence, 335, Rule);
+            Assert.Equal(RuleExtractionStatus.Success, result.Status);
+            Assert.Equal("兔鼠龙猪牛狗猴马羊", result.Value);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task RecoveryAcceptsAnExplicitFolderUnderTheMacauGroup()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "taiji-explicit-folder-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            string sourcePath = CreateCard(folder, "12.1-新澳六合彩资料");
+            OcrEvidenceIdentity identity = OcrEvidenceIdentity.Capture(sourcePath, sourcePath, "candidate");
+            OcrEvidence sourceEvidence = OcrEvidence.FromLines(sourcePath, ["第335期"], "source");
+            var runner = new DiscOcrRunner(["兔", "鼠", "龙", "猪", "牛", "狗", "猴", "马", "羊"]);
+            var client = new PaddleLocalOcrClient(runner, Path.Combine(folder, "cache.json"));
+
+            IReadOnlyList<(OcrRule Rule, OcrEvidence Evidence)> output =
+                await TaijiNineZodiacsRecovery.ReadAsync(
+                    client,
+                    [(sourcePath, Rule with { Folder = "全部图片" }, identity, sourceEvidence)],
+                    335,
+                    Path.Combine(folder, "crops"),
+                    CancellationToken.None);
+
+            Assert.Single(output);
+            Assert.Equal(1, runner.Calls);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task RecoveryRejectsAnExplicitWrongSubFolder()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "taiji-folder-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            string sourcePath = CreateCard(folder, "12.1-新澳六合彩资料");
+            OcrEvidenceIdentity identity = OcrEvidenceIdentity.Capture(sourcePath, sourcePath, "candidate");
+            OcrEvidence sourceEvidence = OcrEvidence.FromLines(sourcePath, ["第335期"], "source");
+            var runner = new DiscOcrRunner(["兔", "鼠", "龙", "猪", "牛", "狗", "猴", "马", "羊"]);
+            var client = new PaddleLocalOcrClient(runner, Path.Combine(folder, "cache.json"));
+
+            IReadOnlyList<(OcrRule Rule, OcrEvidence Evidence)> output =
+                await TaijiNineZodiacsRecovery.ReadAsync(
+                    client,
+                    [(sourcePath, Rule with { Folder = "其他资料" }, identity, sourceEvidence)],
+                    335,
+                    Path.Combine(folder, "crops"),
+                    CancellationToken.None);
+
+            Assert.Empty(output);
+            Assert.Equal(0, runner.Calls);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task RecoveryRejectsAFolderlessRuleFromAnotherGroup()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "taiji-wrong-group-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            string sourcePath = CreateCard(folder, "12.1-嫣然六合彩大全");
+            OcrEvidenceIdentity identity = OcrEvidenceIdentity.Capture(sourcePath, sourcePath, "candidate");
+            OcrEvidence sourceEvidence = OcrEvidence.FromLines(sourcePath, ["第335期"], "source");
+            var runner = new DiscOcrRunner(["兔", "鼠", "龙", "猪", "牛", "狗", "猴", "马", "羊"]);
+            var client = new PaddleLocalOcrClient(runner, Path.Combine(folder, "cache.json"));
+
+            IReadOnlyList<(OcrRule Rule, OcrEvidence Evidence)> output =
+                await TaijiNineZodiacsRecovery.ReadAsync(
+                    client,
+                    [(sourcePath, Rule, identity, sourceEvidence)],
+                    335,
+                    Path.Combine(folder, "crops"),
+                    CancellationToken.None);
+
+            Assert.Empty(output);
+            Assert.Equal(0, runner.Calls);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("", "龙", true)]
+    [InlineData("", "虎", false)]
+    [InlineData("", "", false)]
+    [InlineData("", "疑龙", false)]
+    [InlineData("疑鼠", "龙", false)]
+    [InlineData("龙鼠", "龙", false)]
+    public async Task OnlyUnreadableDiscsCanBeRecovered(string first, string second, bool accepted)
+    {
+        string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+        try
+        {
+            string path = CreateCard(root, "新澳六合彩资料");
+            var runner = new DiscOcrRunner(["虎", "牛", "鸡", first, "羊", "猴", "狗", "马", "蛇"], second);
+            var client = new PaddleLocalOcrClient(runner, Path.Combine(root, "cache.json"));
+            var output = await TaijiNineZodiacsRecovery.ReadAsync(client,
+                [(path, Rule, OcrEvidenceIdentity.Capture(path, path, "card"), OcrEvidence.FromLines(path, ["第335期"]))],
+                335, Path.Combine(root, "crops"), CancellationToken.None);
+            Assert.Equal(first == "龙鼠" ? new[] {9} : new[] {9, 1}, runner.BatchSizes);
+            if (accepted) Assert.Equal("虎牛鸡龙羊猴狗马蛇", RuleEngine.ExtractFinalValue(Assert.Single(output).Evidence, 335, Rule));
+            else Assert.Empty(output);
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    private static string CreateCard(string root, string groupFolder, string subFolder = "全部图片")
+    {
+        string folder = Path.Combine(root, groupFolder, subFolder);
+        Directory.CreateDirectory(folder);
+        string path = Path.Combine(folder, "card.png");
+        using var image = new Bitmap(750, 375);
+        image.Save(path);
+        return path;
+    }
+
+    private sealed class DiscOcrRunner(string[] zodiacs, string? retry = null) : IProcessRunner
+    {
+        public List<int> BatchSizes { get; } = [];
+        public int Calls { get; private set; }
+
+        public Task<ProcessResult> RunAsync(
+            ProcessStartInfo info, Action<string>? output, CancellationToken token, Action? reportStarted)
+        {
+            reportStarted?.Invoke();
+            Calls++;
+            string Argument(string name) => Regex.Match(info.Arguments, name + " \"([^\"]+)\"").Groups[1].Value;
+            string[] paths = File.ReadAllLines(Argument("--list"));
+            BatchSizes.Add(paths.Length);
+            string[] readings = Calls == 1 ? zodiacs : [retry!];
+            var results = paths.Select((path, index) => new
+            {
+                path,
+                texts = new[] { readings[index] },
+                items = new[] { new { text = readings[index], box = new[] { 0, 0, 20, 20 }, confidence = 0.99, viewId = "original" } }
+            }).ToArray();
+            File.WriteAllText(Argument("--output"), JsonSerializer.Serialize(new { results }));
+            return Task.FromResult(new ProcessResult(true, 0, "", ""));
         }
     }
 

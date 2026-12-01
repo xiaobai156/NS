@@ -80,11 +80,9 @@ public sealed class ResultDistributorTests
         foreach ((string configName, string[] labels) in expected)
             Assert.Equal(labels, ReadSourceLabels(configName, "嫣然心水"));
 
-        Assert.Equal(
-            ["龙王东南"],
-            ReadSourceLabels("生肖分发规则.json", "嫣然六合彩大全"));
-        Assert.False(HasSourceLabel("肖新增分发规则.json", "嫣然六合彩大全", "龙王东南"));
-        Assert.False(HasSourceLabel("二肖分发规则.json", "嫣然六合彩大全", "龙王东南"));
+        Assert.False(HasSourceLabel("生肖分发规则.json", "嫣然六合彩大全", "龙王东南"));
+        Assert.False(HasSourceLabel("肖新增分发规则.json", "新澳六合彩资料", "龙王东南"));
+        Assert.False(HasSourceLabel("二肖分发规则.json", "新澳六合彩资料", "龙王东南"));
         Assert.Equal(["跑狗", "高山流水"], ReadSourceLabels("生肖分发规则.json", "新澳高手"));
     }
 
@@ -913,7 +911,7 @@ public sealed class ResultDistributorTests
         Assert.Single(ReadSourceLabels("杀数字分发规则.json", "新澳六合彩资料"), label => label == "小马哥");
         Assert.Contains("龙王杀两肖", ReadSourceLabels("二肖分发规则.json", "新澳六合彩资料"));
         Assert.Equal(
-            ["近期开奖员", "毛老二", "通天九九肖", "大赢家九肖", "亮剑九肖", "白小姐四季", "白小姐来钱", "慈善四季", "太极九肖"],
+            ["近期开奖员", "毛老二", "通天九九肖", "大赢家九肖", "亮剑九肖", "白小姐四季", "白小姐来钱", "慈善四季", "太极九肖", "龙王东南"],
             ReadSourceLabels("生肖分发规则.json", "新澳六合彩资料"));
         Assert.Equal(["藏宝杀一肖"], ReadSourceLabels("肖新增分发规则.json", "新澳六合彩资料"));
         Assert.DoesNotContain("慈善四季", ReadSourceLabels("肖新增分发规则.json", "新澳六合彩资料"));

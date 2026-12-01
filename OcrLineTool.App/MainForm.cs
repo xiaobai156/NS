@@ -1514,10 +1514,11 @@ public sealed class MainForm : Form
             }
 
             var cloudRulesByPath = new Dictionary<(string SourcePath, string OcrPath), List<OcrRule>>();
+            var discFailures = new Dictionary<string, string>(StringComparer.Ordinal);
             // Confirmed tables reread their current physical row before cloud fallback.
             await RecoverSummaryRowValuesAsync(
                 rules.Where(SummaryRowRecovery.RecoversBeforeCloud).ToArray(), values, evidenceLedger,
-                new Dictionary<string, string>(StringComparer.Ordinal), candidates, issue, recoveryInputFolder, ActiveToken);
+                discFailures, candidates, issue, recoveryInputFolder, ActiveToken);
             void AddCloudRule(string sourcePath, string ocrPath, OcrRule rule)
             {
                 var key = (sourcePath, ocrPath);
@@ -1759,6 +1760,8 @@ public sealed class MainForm : Form
                                 ? failedEvidence : failedCandidate?.LocalEvidence, issue, rule)
                         : RuleEngine.DescribeExtractionFailure(failedLines, issue, rule);
             }
+            foreach (var (id, detail) in discFailures)
+                if (missingReasons.TryGetValue(id, out string? reason)) missingReasons[id] = $"{reason}；{detail}";
             ApplyGapFillNotes(gapFillNotes, missingReasons);
 
             await RecoverSummaryRowValuesAsync(
@@ -3110,7 +3113,7 @@ public sealed class MainForm : Form
             .Where(candidate => NeedsSourceRetry(
                 candidate.OcrPath,
                 candidate.SourcePath,
-                candidate.Rules.Select(rule => !lastValues.ContainsKey(rule.Id))))
+                candidate.Rules.Select(rule => !lastValues.ContainsKey(rule.Id) && !TaijiNineZodiacsRecovery.Supports(rule))))
             .ToArray();
         if (secondary.Length > 0)
         {
@@ -3295,12 +3298,13 @@ public sealed class MainForm : Form
 
             // 复抓默认“本机优先”：先按本地主识别的顺序用本机 medium 出值
             //（裁剪图 → 原图），仍缺失的规则再走云兜底。
+            var discFailures = new Dictionary<string, string>(StringComparer.Ordinal);
             if (retryUsesLocalOcr)
             {
                 await RetryMissingByLocalOcrAsync(selection.Candidates, lastIssue, ActiveToken);
                 await RecoverSummaryRowValuesAsync(
                     missingRules.Where(SummaryRowRecovery.RecoversBeforeCloud).ToArray(), lastValues,
-                    lastEvidenceLedger, lastMissingReasons, selection.Candidates, lastIssue, recoveryInputFolder, ActiveToken);
+                    lastEvidenceLedger, lastMissingReasons, selection.Candidates, lastIssue, recoveryInputFolder, ActiveToken, discFailures);
             }
 
             OcrCredential initialCredential = credentialSelector.SelectedIndex <= 0
@@ -3511,11 +3515,14 @@ public sealed class MainForm : Form
             // row recovery runs here exactly like in the main recognition flow.
             await RecoverSummaryRowValuesAsync(
                 lastRules.Where(rule => !SummaryRowRecovery.SupportsHeikeTailRecovery(rule)
-                    && !RuiErTeamRecovery.Supports(rule)
+                    && !RuiErTeamRecovery.Supports(rule) && !TaijiNineZodiacsRecovery.Supports(rule)
                     && (!retryUsesLocalOcr || !SummaryRowRecovery.RecoversBeforeCloud(rule))).ToArray(), lastValues, lastEvidenceLedger, lastMissingReasons,
                 selection.Candidates, lastIssue, recoveryInputFolder, ActiveToken);
 
             ActiveToken.ThrowIfCancellationRequested();
+            foreach (var (id, detail) in discFailures)
+                if (!lastValues.ContainsKey(id) && lastMissingReasons.TryGetValue(id, out string? reason))
+                    lastMissingReasons[id] = $"{reason}；{detail}";
             int saveStageToken = BeginRecognitionStage("复抓：保存结果");
             ReportRecognitionStage(saveStageToken, "复抓：保存结果", 0, 0, 0, 0);
             statusLabel.Text = "复抓：正在校验证据并保存结果…";
@@ -3861,13 +3868,14 @@ public sealed class MainForm : Form
     {
         // Keep retrying missing cards, but never merge separate 三怪肖肖 cards into one conflict.
         var pending = candidates.SelectMany(c => c.Rules.Where(rule =>
-            ShouldProcessCandidateRule(rule, values) && (c.LocalEvidence is null ||
+            !TaijiNineZodiacsRecovery.Supports(rule) && ShouldProcessCandidateRule(rule, values) && (c.LocalEvidence is null ||
             RuleEngine.ExtractFinalResult(c.LocalEvidence, issue, rule).Status == RuleExtractionStatus.Missing))
             .Select(rule => (Candidate: c, Rule: rule))).ToList();
         foreach (var (model, original) in new[] { (PaddleOcrModel.Medium, true),
             (PaddleOcrModel.Small, false), (PaddleOcrModel.Small, true) })
         {
-            pending.RemoveAll(item => !ShouldProcessCandidateRule(item.Rule, values));
+            pending.RemoveAll(item => !ShouldProcessCandidateRule(item.Rule, values)
+                || (model == PaddleOcrModel.Small && item.Rule.Id == "龙王东南"));
             if (pending.Count == 0) return;
             string Input(RecognitionCandidate c) => original ? c.SourcePath : c.OcrPath;
             var client = CreateLocalOcrClient();
@@ -3988,18 +3996,18 @@ public sealed class MainForm : Form
         IReadOnlyList<RecognitionCandidate> candidates,
         int issue,
         string recoveryInputFolder,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IDictionary<string, string>? discFailures = null)
     {
         if (selectedImageDirectory is null)
             return;
         var taijiRequests = candidates
-            .Where(candidate => candidate.PinnedIdentity is not null && candidate.LocalEvidence is not null)
             .SelectMany(candidate => rules
                 .Where(rule => TaijiNineZodiacsRecovery.Supports(rule)
                     && candidate.Rules.Any(item => item.Id == rule.Id)
                     && !values.ContainsKey(rule.Id)
                     && !ResultValues.IsConflict(values, rule.Id))
-                .Select(rule => (candidate.SourcePath, rule, candidate.PinnedIdentity!, candidate.LocalEvidence!)))
+                .Select(rule => (candidate.SourcePath, rule, candidate.PinnedIdentity, candidate.LocalEvidence)))
             .ToArray();
         if (taijiRequests.Length > 0)
         {
@@ -4009,14 +4017,16 @@ public sealed class MainForm : Form
                 statusLabel.Text = $"太极九肖：圆盘区域复读 {item.Completed}/{item.Total}");
             try
             {
-                foreach (var item in await TaijiNineZodiacsRecovery.ReadAsync(taijiClient,
-                    taijiRequests, issue, recoveryInputFolder, cancellationToken, progress))
+                foreach (var item in await TaijiNineZodiacsRecovery.ReadCandidatesAsync(taijiClient,
+                    taijiRequests, issue, recoveryInputFolder, cancellationToken, progress,
+                    (rule, reason) => (discFailures ?? missingReasons)[rule.Id] = reason))
                 {
                     AddExtractedEvidenceValues(item.Evidence, [item.Rule], issue, values, evidenceLedger);
                     if (values.ContainsKey(item.Rule.Id)) missingReasons.Remove(item.Rule.Id);
                 }
             }
-            catch (OcrException exception) when (!PaddleLocalOcrClient.IsCudaUnavailable(exception))
+            catch (OcrException exception) when (!PaddleLocalOcrClient.IsCudaUnavailable(exception)
+                && exception.Code != "OCR_IMAGE_CHANGED")
             {
                 // Keep the original missing result and allow the normal cloud fallback to continue.
             }

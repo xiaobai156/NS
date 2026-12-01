@@ -593,6 +593,7 @@ public static partial class RuleEngine
         string? title = (rule.Id, keyword, rule.Type) switch
         {
             ("斩杀半波", _, "色单双") when IsZhanShaHalfWave(rule) => "斩杀半波",
+            ("龙王东南", "龙王庙", "方位") => "龙王庙东西南北",
             ("超级赢家半波波", "绝杀半波", "色单双") => "大赢家绝杀半波",
             ("黄大仙半波", "杀半个波色", "色单双") => "黄大仙杀半个波色",
             (_, "唐朝杀一肖", "生肖") when rule.StrictIssueBlock => keyword,
@@ -1220,6 +1221,9 @@ public static partial class RuleEngine
         if (rule.Type == "九肖")
             lines = RepairTruncatedIssueDigits(lines, issue, rule);
 
+        if (rule.Id == "龙王东南" && rule.Type == "方位")
+            return FullCardIdentity(string.Join("\n", lines), rule) == true
+                ? ExtractTreasureDirections(lines, issue, rule) : null;
         if (IsZhanShaHalfWave(rule))
             return ExtractZhanShaHalfWave(lines, issue, rule);
 
@@ -2309,23 +2313,18 @@ public static partial class RuleEngine
     // 或重复都判缺失，绝不拿邻期的九个字充数。
     private static string? ExtractTaijiNineZodiacs(string[] lines, int issue)
     {
-        string[] normalized = lines.Select(SimplifyOcrText).ToArray();
-        if (!normalized.Any(line => ContainsIssue(line, issue)))
-            return null;
-        var zodiacs = new List<char>();
-        foreach (string line in normalized)
-        {
-            if (ContainsAnyIssue(line))
-                continue;
-            foreach (char character in CutBeforeOpening(line))
-            {
-                if (Zodiac.Contains(character))
-                    zodiacs.Add(character);
-            }
-        }
-        return zodiacs.Count == 9 && zodiacs.Distinct().Count() == 9
-            ? string.Concat(zodiacs)
-            : null;
+        if (!IsTaijiIssue(lines, issue)) return null;
+        string[] rows = lines.Select(line => Regex.Replace(SimplifyOcrText(line), @"\s", ""))
+            .Where(line => line.Length > 0 && line.All(Zodiac.Contains)).ToArray();
+        string value = string.Concat(rows);
+        return value.Length == 9 && value.Distinct().Count() == 9 ? value : null;
+    }
+
+    internal static bool IsTaijiIssue(IEnumerable<string> lines, int issue)
+    {
+        string[] labels = lines.Select(SimplifyFixedCardText).Where(line => Regex.IsMatch(line, @"\d\s*期")).ToArray();
+        return FindIssues(labels).ToHashSet().SetEquals([issue]) && labels.Any(line =>
+            Regex.IsMatch(line, $@"^\s*第?\s*0*{issue}\s*期(?:\s*$|\s*上期)"));
     }
 
     // 开奖栏（开:虎√ / 开:猴X）一律切掉；「不会开」「不避」这类词里的开不算。
@@ -5246,7 +5245,14 @@ public static partial class RuleEngine
         var observed = new HashSet<string>(StringComparer.Ordinal);
         foreach (string row in TreasureDirectionRows(lines, issue))
         {
-            MatchCollection printed = Regex.Matches(row, "[东西南北]肖");
+            string field = row;
+            if (rule.Id == "龙王东南")
+            {
+                Match target = Regex.Match(row, $@"^重砸[:：]?(?<field>(?:[东西南北]肖){{3}})(?:$|开|[{Zodiac}]\d{{1,2}}[中错准])");
+                if (!target.Success) continue;
+                field = target.Groups["field"].Value;
+            }
+            MatchCollection printed = Regex.Matches(field, "[东西南北]肖");
             if (printed.Count != 3)
                 continue;
             string[] directions = printed.Select(match => match.Value[..1]).ToArray();
