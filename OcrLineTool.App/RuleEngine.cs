@@ -224,8 +224,12 @@ public static partial class RuleEngine
 
     public static IReadOnlyList<OcrRule> FindMatches(IEnumerable<string> localLines, IEnumerable<OcrRule> rules)
     {
-        string text = string.Concat(localLines);
-        return rules.Where(rule => MatchesText(text, rule)).ToArray();
+        string[] lines = localLines as string[] ?? localLines.ToArray();
+        string text = string.Concat(lines);
+        return rules.Where(rule => rule.Extractor == YeziExtractor
+            ? Normalize(text).Contains("晔子原创", StringComparison.Ordinal)
+                && ExtractYeziValue(lines, null, rule, allowSplit: true) is not null
+            : MatchesText(text, rule)).ToArray();
     }
 
     // 每张图所在夹子里有多少张图：夹里只有一张时夹子本身已唯一，不需要再看卡面名字。
@@ -282,6 +286,9 @@ public static partial class RuleEngine
             : [];
         return requestedRules.Where(rule =>
         {
+            if (rule.Extractor == YeziExtractor)
+                return IsYeziPath(imagePath, rule)
+                    && ExtractYeziValue(lines, null, rule, allowSplit: true) is not null;
             if (IsZhanShaHalfWave(rule))
                 return RuleCatalog.PathBelongsToGroup(imagePath, "新澳高手")
                     && MatchesRuleFolder(imagePath, rule)
@@ -1210,6 +1217,8 @@ public static partial class RuleEngine
     {
         if (!rule.IgnoreIssue)
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(issue);
+        if (rule.Extractor == YeziExtractor)
+            return ExtractYeziValue(cloudLines, issue, rule, allowSplit: true);
         string[] lines = cloudLines
             .Where(line => !IsEqualsNoteLine(line))
             .Select(line => rule.StrictIssueBlock ? SimplifyFixedCardText(line) : line)
@@ -1348,6 +1357,7 @@ public static partial class RuleEngine
         "four_fish_two_waves",
         "missing_numbers_from_49",
         "taiji_nine_zodiacs",
+        YeziExtractor,
     };
 
     // 这些解析器必须拿到整张表的连续文字才能算：49 码减补集要收集 45 个号码，
@@ -3463,8 +3473,9 @@ public static partial class RuleEngine
         string[] lines = cloudLines as string[] ?? cloudLines.ToArray();
         try
         {
-            string? raw = ExtractValueCore(
-                RejectCrossIssueNearbyValue(lines, issue, rule), issue, rule, requireCloudKeyword: false);
+            IEnumerable<string> scoped = rule.Extractor == YeziExtractor
+                ? lines : RejectCrossIssueNearbyValue(lines, issue, rule);
+            string? raw = ExtractValueCore(scoped, issue, rule, requireCloudKeyword: false);
             return ToExtractionResult(raw);
         }
         catch (RegexMatchTimeoutException)
@@ -3482,6 +3493,8 @@ public static partial class RuleEngine
         ArgumentNullException.ThrowIfNull(evidence);
         if (!rule.IgnoreIssue)
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(issue);
+        if (rule.Extractor == YeziExtractor)
+            return ExtractYeziEvidence(evidence, issue, rule);
         if (IsZhanShaHalfWave(rule))
             return ExtractZhanShaHalfWaveEvidence(evidence, issue, rule);
         if (rule.Type == "统计生肖")

@@ -341,8 +341,9 @@ public sealed class PremiumRuleHardeningTests
             foreach (OcrRule rule in RuleCatalog.Load(path))
             {
                 bool explicitYanranStrict = Path.GetFileName(path) == "嫣然心水.json" && rule.Id == "小骚货";
-                bool explicitZhanShaStrict = Path.GetFileName(path) == "新澳高手.json"
-                    && rule.Id is "斩杀半波" or "斩杀一行" or "斩杀两尾" or "斩杀两肖" or "斩杀一头" or "天空杀";
+                bool explicitGaoshouStrict = Path.GetFileName(path) == "新澳高手.json"
+                    && rule.Id is "斩杀半波" or "斩杀一行" or "斩杀两尾" or "斩杀两肖" or "斩杀一头" or "天空杀"
+                        or "晔子杀头" or "晔子杀合" or "晔子杀行" or "晔子九肖" or "晔子杀半波";
                 bool explicitHuangdaxianNonStrict = Path.GetFileName(path) == "黄大仙新澳.json"
                     && rule.Id == "完美两肖";
                 // 黄大仙半波每行把标签、重复半波和开奖格挤在同一行，严格期块切不出干净值，按卡面走非严格。
@@ -354,7 +355,7 @@ public sealed class PremiumRuleHardeningTests
                     && rule.Id is "天宫杀头" or "锦囊杀十码" or "红牛四行" or "黑客四行" or "黑客半波" or "红蜻蜓双波";
                 Assert.Equal(
                     hardenedCatalog && !explicitHuangdaxianNonStrict && !explicitMacauNonStrict
-                        || explicitYanranStrict || explicitZhanShaStrict
+                        || explicitYanranStrict || explicitGaoshouStrict
                         || explicitNewGroupStrict,
                     rule.StrictIssueBlock);
             }

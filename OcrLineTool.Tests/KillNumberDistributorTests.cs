@@ -83,7 +83,7 @@ public sealed class ResultDistributorTests
         Assert.False(HasSourceLabel("生肖分发规则.json", "嫣然六合彩大全", "龙王东南"));
         Assert.False(HasSourceLabel("肖新增分发规则.json", "新澳六合彩资料", "龙王东南"));
         Assert.False(HasSourceLabel("二肖分发规则.json", "新澳六合彩资料", "龙王东南"));
-        Assert.Equal(["跑狗", "高山流水"], ReadSourceLabels("生肖分发规则.json", "新澳高手"));
+        Assert.Equal(["跑狗", "高山流水", "晔子九肖"], ReadSourceLabels("生肖分发规则.json", "新澳高手"));
     }
 
     [Fact]
@@ -901,7 +901,7 @@ public sealed class ResultDistributorTests
         Assert.Equal(
             ["有点帅", "高手两肖", "男人牛", "黄杀", "亚太两肖", "战澳两肖", "斩杀两肖", "女人味"],
             ReadSourceLabels("二肖分发规则.json", "新澳高手"));
-        Assert.Equal(["跑狗", "高山流水"], ReadSourceLabels("生肖分发规则.json", "新澳高手"));
+        Assert.Equal(["跑狗", "高山流水", "晔子九肖"], ReadSourceLabels("生肖分发规则.json", "新澳高手"));
         Assert.Equal(["藏宝九肖", "会员暴打", "会员琴棋", "大赢家琴棋"], ReadSourceLabels("生肖分发规则.json", "新澳高级会员"));
         Assert.Contains("斩杀半波", ReadSourceLabels("半波分发规则.json", "新澳高手"));
         Assert.Contains("斩杀一行", ReadSourceLabels("五行分发规则.json", "新澳高手"));
@@ -921,7 +921,7 @@ public sealed class ResultDistributorTests
         Assert.Equal(
             ["战狼八戒", "完美两肖", "绿格子双杀"],
             ReadSourceLabels("二肖分发规则.json", "黄大仙新澳"));
-        Assert.Equal(["高手头头", "亚太一头", "战澳头", "斩杀一头"], ReadSourceLabels("头分发规则.json", "新澳高手"));
+        Assert.Equal(["高手头头", "亚太一头", "战澳头", "斩杀一头", "晔子杀头"], ReadSourceLabels("头分发规则.json", "新澳高手"));
         Assert.Equal(["黑字杀头"], ReadSourceLabels("头分发规则.json", "蜻蜓一套"));
         Assert.Equal(["黑字杀行"], ReadSourceLabels("五行分发规则.json", "蜻蜓一套"));
         Assert.Equal(["黑字杀合"], ReadSourceLabels("合分发规则.json", "蜻蜓一套"));

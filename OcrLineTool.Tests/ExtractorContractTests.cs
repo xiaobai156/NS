@@ -55,6 +55,11 @@ public sealed class ExtractorContractTests
         ["神算子四码"] = "missing_numbers_from_49",
         ["野狼九肖"] = "nine_zodiacs_before_opening",
         ["太极九肖"] = "taiji_nine_zodiacs",
+        ["晔子杀头"] = "yezi_card",
+        ["晔子杀合"] = "yezi_card",
+        ["晔子杀行"] = "yezi_card",
+        ["晔子九肖"] = "yezi_card",
+        ["晔子杀半波"] = "yezi_card",
     };
 
     // 代码里 switch 认得的全部取值。加分支时同步这里。
@@ -86,6 +91,7 @@ public sealed class ExtractorContractTests
         "rui_er_team_card",
         "missing_numbers_from_49",
         "taiji_nine_zodiacs",
+        "yezi_card",
     };
 
     [Fact]

@@ -26,6 +26,11 @@
     { "keyword": "斩杀两肖", "type": "生肖组合", "label": "斩杀两肖", "required_keyword": "斩杀两肖", "folder": "斩杀系列", "strictIssueBlock": true, "match_by_row_structure": true, "allowValueWithoutKeyword": true },
     { "keyword": "斩杀一头", "type": "头", "label": "斩杀一头", "required_keyword": "斩杀一头", "folder": "斩杀系列", "strictIssueBlock": true, "match_by_row_structure": true, "allowValueWithoutKeyword": true },
     { "keyword": "女人味杀2肖", "type": "生肖组合", "label": "女人味", "section": "女人味杀2肖", "section_on_row": true, "required_keyword": "澳门女人味", "folder": "老男女味" },
-    { "keyword": "澳门天空", "type": "号码:10", "label": "天空杀", "required_keyword": "澳门天空", "folder": "澳门天空杀", "strictIssueBlock": true }
+    { "keyword": "澳门天空", "type": "号码:10", "label": "天空杀", "required_keyword": "澳门天空", "folder": "澳门天空杀", "strictIssueBlock": true },
+    { "keyword": "晔子杀头", "type": "头", "label": "晔子杀头", "folder": "晔子", "extractor": "yezi_card", "strictIssueBlock": true },
+    { "keyword": "晔子杀合", "type": "合", "label": "晔子杀合", "folder": "晔子", "extractor": "yezi_card", "strictIssueBlock": true },
+    { "keyword": "晔子杀行", "type": "五行", "label": "晔子杀行", "folder": "晔子", "extractor": "yezi_card", "strictIssueBlock": true },
+    { "keyword": "晔子九肖", "type": "九肖", "label": "晔子九肖", "folder": "晔子", "extractor": "yezi_card", "strictIssueBlock": true },
+    { "keyword": "晔子杀半波", "type": "色单双", "label": "晔子杀半波", "folder": "晔子", "extractor": "yezi_card", "strictIssueBlock": true }
   ]
 }
