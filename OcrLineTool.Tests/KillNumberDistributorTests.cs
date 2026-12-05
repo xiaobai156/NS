@@ -926,7 +926,7 @@ public sealed class ResultDistributorTests
         Assert.Equal(["黑字杀行"], ReadSourceLabels("五行分发规则.json", "蜻蜓一套"));
         Assert.Equal(["黑字杀合"], ReadSourceLabels("合分发规则.json", "蜻蜓一套"));
         Assert.Equal(["公式杀两尾尾"], ReadSourceLabels("尾分发规则.json", "蜻蜓一套"));
-        Assert.Equal(["红蜻蜓"], ReadSourceLabels("生肖分发规则.json", "蜻蜓一套"));
+        Assert.Equal(["红蜻蜓", "热门九肖"], ReadSourceLabels("生肖分发规则.json", "蜻蜓一套"));
         Assert.Equal(["红蜻蜓杀一肖"], ReadSourceLabels("肖新增分发规则.json", "蜻蜓一套"));
         Assert.Equal(["神奇宇宙"], ReadSourceLabels("半波分发规则.json", "蜻蜓一套"));
         Assert.Equal(["墨羽"], ReadSourceLabels("肖分发规则.json", "蜻蜓一套"));

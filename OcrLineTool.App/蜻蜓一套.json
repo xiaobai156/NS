@@ -13,6 +13,7 @@
     { "keyword": "神秘宇宙绝杀半波", "type": "色单双", "label": "神奇宇宙", "required_keyword": "神秘宇宙绝杀半波", "folder": "一套组合拳" },
     { "keyword": "墨羽尘曦", "type": "生肖", "label": "墨羽", "required_keyword": "墨羽尘曦", "folder": "一套组合拳" },
     { "keyword": "神算双波", "type": "波", "label": "神算子双波", "folder": "神算子", "extractor": "shensuan_two_waves" },
-    { "keyword": "两波中特", "type": "波", "label": "四条鱼双波", "folder": "四条鱼", "extractor": "four_fish_two_waves" }
+    { "keyword": "两波中特", "type": "波", "label": "四条鱼双波", "folder": "四条鱼", "extractor": "four_fish_two_waves" },
+    { "keyword": "热门九肖", "type": "九肖", "label": "热门九肖", "folder": "热门九肖" }
   ]
 }
